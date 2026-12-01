@@ -1,7 +1,6 @@
 # Full paper
 
-- [Read the full paper](CleanBench-full.pdf) (23 pages).
-- [Download the Overleaf source package](CleanBench-overleaf.zip).
+[Read the full paper](CleanBench-full.pdf) (23 pages).
 
 Table 3 uses the original method configurations and scores 1,178 repair requirements across the 1,409 labeled
 error cells. The constraint-generation, score-threshold, and violation-coverage

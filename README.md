@@ -21,8 +21,7 @@
 
 ## Full-version experiments
 
-The latest [full paper](paper/CleanBench-full.pdf) and
-[Overleaf source package](paper/CleanBench-overleaf.zip) are in [`paper/`](paper/README.md).
+Read the [full paper](paper/CleanBench-full.pdf).
 
 This repository accompanies the full version of CleanBench, including the
 constraint generation and score-threshold experiments. The
