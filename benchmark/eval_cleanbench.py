@@ -38,11 +38,55 @@ import csv
 import json
 import zipfile
 from dataclasses import dataclass, field
+from io import TextIOWrapper
 from pathlib import Path
 from typing import Iterable
 
 CellKey = tuple[str, str, int, str]
 BENCHMARK_DEFAULT = Path(__file__).resolve().parent
+
+
+class ColumnNames:
+    """Resolve public names to the literal headers used by the table scorer."""
+
+    def __init__(self, tables):
+        self.tables = {key: set(names) for key, names in tables.items()}
+
+    @classmethod
+    def load(cls, bench_dir, reference):
+        if reference is not None:
+            return cls(
+                {
+                    tuple(t["source_path"].split("/", 1)): t["headers"]
+                    for t in reference["tables"].values()
+                }
+            )
+        tables = {}
+        archive_path = bench_dir / "sanitized_sources.zip"
+        if archive_path.exists():
+            with zipfile.ZipFile(archive_path) as archive:
+                for name in archive.namelist():
+                    parts = Path(name).parts
+                    if len(parts) == 2 and name.endswith(".csv"):
+                        with archive.open(name) as stream:
+                            reader = csv.reader(
+                                TextIOWrapper(stream, encoding="utf-8-sig", newline="")
+                            )
+                            tables[parts] = next(reader, [])
+        return cls(tables)
+
+    def resolve(self, dataset, source, column):
+        headers = self.tables.get((dataset, source), ())
+        if column in headers:
+            return column
+        alias = column.strip()
+        matches = [name for name in headers if name.strip() == alias]
+        if len(matches) > 1:
+            raise SystemExit(
+                f"Ambiguous column {column!r} in {dataset}/{source}. "
+                f"Use an exact header from {sorted(matches)!r}."
+            )
+        return matches[0] if matches else alias
 
 
 @dataclass(frozen=True)
@@ -70,7 +114,7 @@ def _load_jsonl(path: Path) -> list[dict]:
     return rows
 
 
-def _load_ignore_index(path: Path) -> IgnoreIndex:
+def _load_ignore_index(path: Path, columns: ColumnNames) -> IgnoreIndex:
     csv_scopes: set[tuple[str, str]] = set()
     row_scopes: set[tuple[str, str, int]] = set()
     col_scopes: set[tuple[str, str, str]] = set()
@@ -89,7 +133,7 @@ def _load_ignore_index(path: Path) -> IgnoreIndex:
         elif scope == "columns":
             col = rec.get("column")
             if isinstance(col, str) and col:
-                col_scopes.add((dataset, source, col))
+                col_scopes.add((dataset, source, columns.resolve(dataset, source, col)))
     # Explicit exclusions are authoritative. Keep the legacy per-cell skip
     # records as well; row-level skips (column="") do not mask cell labels.
     cells: set[CellKey] = set()
@@ -109,7 +153,8 @@ def _load_ignore_index(path: Path) -> IgnoreIndex:
         for rec in _load_jsonl(neutral):
             source, row, column = (rec.get(k) for k in ("source", "row", "column"))
             if rec.get("kind") == "skip" and column and type(row) is int and source in pools:
-                cells.add((pools[source], source, row, column))
+                dataset = pools[source]
+                cells.add((dataset, source, row, columns.resolve(dataset, source, column)))
     return IgnoreIndex(
         csv_scopes=csv_scopes, row_scopes=row_scopes, col_scopes=col_scopes, cell_scopes=cells
     )
@@ -292,7 +337,12 @@ def main() -> None:
             raise SystemExit("Execution must map table identities to complete, failed, or unknown")
 
     gold_rows = _load_jsonl(bench_dir / "benchmark_cell.json")
-    ignore_index = _load_ignore_index(bench_dir / "ignored.jsonl")
+    reference_path = bench_dir.parent / "reproducibility/table3/reference.json"
+    reference = (
+        json.loads(reference_path.read_text(encoding="utf-8")) if reference_path.exists() else None
+    )
+    columns = ColumnNames.load(bench_dir, reference)
+    ignore_index = _load_ignore_index(bench_dir / "ignored.jsonl", columns)
     row_map: dict[str, list[int]] = {}
     if args.use_row_map:
         row_map_path = bench_dir / "sanitized_sources" / "_ROW_MAP.json"
@@ -309,7 +359,7 @@ def main() -> None:
             str(rec["dataset"]),
             str(rec["source"]),
             int(rec["row"]),
-            str(rec["column"]),
+            columns.resolve(rec["dataset"], rec["source"], str(rec["column"])),
         )
         status = str(rec.get("status") or "")
         if status == "error":
@@ -336,8 +386,11 @@ def main() -> None:
         if not dataset_str and args.default_dataset:
             dataset_str = args.default_dataset
         source_str = str(source).strip() if source is not None else ""
-        col_str = str(column).strip() if column is not None else ""
-        if not dataset_str or not source_str or not col_str:
+        if not dataset_str or not source_str or column is None or column == "":
+            invalid_rows += 1
+            continue
+        col_str = columns.resolve(dataset_str, source_str, str(column))
+        if not col_str:
             invalid_rows += 1
             continue
 
@@ -391,14 +444,12 @@ def main() -> None:
             fp_keys.add(key)
             wrong_correction_keys.add(key)
 
-    reference_path = bench_dir.parent / "reproducibility/table3/reference.json"
-    if args.task == "end_to_end" and reference_path.exists():
+    if args.task == "end_to_end" and reference is not None:
         import sys
 
         sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-        from src.reproducibility.table3 import metrics, read, score_run, write_csv
+        from src.reproducibility.table3 import metrics, score_run, write_csv
 
-        reference = read(reference_path)
         lookup = {}
         states = {}
         for name, table in reference["tables"].items():
@@ -416,8 +467,12 @@ def main() -> None:
             if key in ambiguous or ignore_index.contains(key):
                 continue
             dataset, source, row, col = key
-            name, rows, columns = lookup[dataset, source]
-            edits.append(dict(dataset=name, row=rows[row], col=columns[col], corrected_value=value))
+            name, rows, header_indices = lookup[dataset, source]
+            if col not in header_indices:
+                raise SystemExit(f"Unknown column {col!r} in {dataset}/{source}")
+            edits.append(
+                dict(dataset=name, row=rows[row], col=header_indices[col], corrected_value=value)
+            )
         tables = score_run(edits, reference, states)
         values, totals = metrics(tables)
         for metric in ["tp", "fp", "fn"]:

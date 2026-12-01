@@ -1,4 +1,4 @@
-"""Verify scorer immunity and detection/correction semantics on synthetic data."""
+"""Verify public scorer column identities, immunity, and correction semantics."""
 
 import importlib.util
 import json
@@ -23,6 +23,37 @@ def scorer_module():
     return module
 
 
+def test_public_scorer_accepts_released_excel_headers(tmp_path):
+    base = {"dataset": "pbi_500", "source": "284201113_Sortowanie KPI Ecom.csv"}
+    path = tmp_path / "predictions.jsonl"
+    # Row 26 is a false positive and row 12 is ambiguous. Both spellings
+    # must identify the same cell before deduplication and immunity checks.
+    write_jsonl(
+        path,
+        [
+            {**base, "row": row, "column": column, "corrected_value": value}
+            for row, value in [(26, "Returns"), (12, "Sales revenue")]
+            for column in ["KPI_Name ", "KPI_Name"]
+        ],
+    )
+    result = subprocess.run(
+        [sys.executable, str(SCORER), "--predictions", str(path), "--task", "end_to_end"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert "TP: 0\nFP: 1\n" in result.stdout
+
+
+def test_exact_headers_take_precedence_over_trimmed_aliases():
+    names = scorer_module().ColumnNames({("pool", "table.csv"): ["Total", "Total ", " "]})
+    for raw in ["Total", "Total ", " "]:
+        assert names.resolve("pool", "table.csv", raw) == raw
+    with pytest.raises(SystemExit, match="Ambiguous column") as error:
+        names.resolve("pool", "table.csv", " Total ")
+    assert "['Total', 'Total ']" in str(error.value)
+
+
 def test_skip_immunity_does_not_mask_a_row(tmp_path):
     base = {"dataset": "pbi_500", "source": "x.csv"}
     write_jsonl(
@@ -37,7 +68,8 @@ def test_skip_immunity_does_not_mask_a_row(tmp_path):
             {"kind": "exclude_csv", "source": "x.csv"},
         ],
     )
-    index = scorer_module()._load_ignore_index(tmp_path / "ignored.jsonl")
+    scorer = scorer_module()
+    index = scorer._load_ignore_index(tmp_path / "ignored.jsonl", scorer.ColumnNames({}))
     assert index.contains(("pbi_500", "x.csv", 0, "city"))
     assert not index.contains(("pbi_500", "x.csv", 0, "name"))
     assert not index.contains(("pbi_500", "x.csv", 1, "name"))

@@ -30,7 +30,7 @@ Each record identifies `(dataset, source, row, column)`.
 | `dataset` | `pbi_500` or `bing21_500` |
 | `source` | CSV basename, including `.csv` |
 | `row` | Original zero-based data-row index, excluding the header |
-| `column` | Column name; trim surrounding header whitespace when matching |
+| `column` | Exact source header (including spaces). A whitespace-trimmed alias is accepted when it identifies a single column. |
 | `original_value` | Observed value under the construction loader's whitespace handling |
 | `status` | `error` or `ambiguous` |
 | `error_types` | Confirmed error categories |

@@ -136,7 +136,7 @@ Supply your method's predictions as JSONL or CSV:
 | `dataset` | Both tasks | `pbi_500` or `bing21_500` |
 | `source` | Both tasks | CSV basename, including `.csv` |
 | `row` | Both tasks | Original zero-based data-row index, excluding the header |
-| `column` | Both tasks | Column name, with surrounding whitespace trimmed |
+| `column` | Both tasks | Exact source header, including spaces. A trimmed alias is accepted when it identifies a single column. |
 | `corrected_value` | End-to-end correction | Proposed replacement value |
 
 Use `--use-row-map` if your predictions use extracted CSV row positions. The
