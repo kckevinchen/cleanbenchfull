@@ -79,6 +79,8 @@ to ensure quality and coverage.
 
 ### What kinds of errors?
 
+The paper reports three cell-error categories. Within inconsistency, the scope describes where the evidence comes from: other rows in the same column, another column, or a related table.
+
 | Error type | What it captures | Example from the paper |
 |---|---|---|
 | **Spelling** | Missing, replaced, or transposed letters | `Acupunture` → `Acupuncture` |

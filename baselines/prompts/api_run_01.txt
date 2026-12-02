@@ -33,8 +33,7 @@ Empty cells (NULL, NaN, ``""``, whitespace-only) are NEVER defects; ignore them.
 
 Pick the SINGLE best-fitting error type per cell. If a cell could match two types,
 choose the most specific one and flag it once (do not emit duplicate issues for
-the same cell). Stay within these four types; ignore multi-row / multi-column /
-cross-table problems (handled elsewhere).
+the same cell).
 
 The four error-type definitions (authoritative):
 

@@ -33,9 +33,11 @@ Each record identifies `(dataset, source, row, column)`.
 | `column` | Exact source header (including spaces). A whitespace-trimmed alias is accepted when it identifies a single column. |
 | `original_value` | Observed value under the construction loader's whitespace handling |
 | `status` | `error` or `ambiguous` |
-| `error_types` | Confirmed error categories |
+| `error_types` | Frozen annotation tags for the reviewed cell |
 | `corrected_value` | Accepted string, list of accepted strings, or `null` |
 | `explanation` | Frozen explanation associated with the reviewed decision |
+
+The paper reports spelling, formatting, and inconsistency. Table 3 uses the corresponding cell lists in the [scoring reference](../reproducibility/table3/reference.json) for recall by type. The frozen labels also retain annotation tags such as `semantic_incompatible` and `numeric_outlier`. The [original API prompts](https://github.com/kckevinchen/cleanbenchfull/blob/66aa75b5e622f6516c5d36536a057b85d932ddfd/baselines/prompts/api_run_01.txt) use the historical detection vocabulary and instructions used to generate the saved predictions.
 
 A cell absent from the label file has no labeled error under the review
 protocol, subject to the immunity records below.
