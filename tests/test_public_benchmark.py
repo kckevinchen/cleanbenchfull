@@ -75,7 +75,7 @@ def test_skip_immunity_does_not_mask_a_row(tmp_path):
     assert not index.contains(("pbi_500", "x.csv", 1, "name"))
 
 
-def test_detection_and_wrong_correction(tmp_path):
+def test_detached_benchmark_supports_detection_and_requires_reference_for_repairs(tmp_path):
     base = {"dataset": "pbi_500", "source": "x.csv", "column": "name"}
     write_jsonl(
         tmp_path / "benchmark_cell.json",
@@ -93,24 +93,16 @@ def test_detection_and_wrong_correction(tmp_path):
             {**base, "row": 2},
         ],
     )
-    for task, counts in [("detection", (1, 0, 0)), ("end_to_end", (0, 1, 1))]:
-        result = subprocess.run(
-            [
-                sys.executable,
-                str(SCORER),
-                "--benchmark-dir",
-                str(tmp_path),
-                "--predictions",
-                str(tmp_path / "predictions.jsonl"),
-                "--task",
-                task,
-            ],
-            check=True,
-            capture_output=True,
-            text=True,
-        )
-        for key, expected in zip(("TP", "FP", "FN"), counts):
-            assert f"{key}: {expected}\n" in result.stdout
+    command = [
+        sys.executable, str(SCORER), "--benchmark-dir", str(tmp_path),
+        "--predictions", str(tmp_path / "predictions.jsonl"), "--task",
+    ]
+    detected = subprocess.run(command + ["detection"], check=True, capture_output=True, text=True)
+    assert "TP: 1\nFP: 0\nFN: 0\n" in detected.stdout
+    rejected = subprocess.run(command + ["end_to_end"], capture_output=True, text=True)
+    assert rejected.returncode != 0
+    assert "Table 3 end-to-end scoring requires" in rejected.stderr
+    assert not rejected.stdout
 
 
 @pytest.mark.parametrize(
@@ -125,6 +117,20 @@ def test_detection_and_wrong_correction(tmp_path):
     ],
 )
 def test_ordinary_errors_require_explicit_repairs(tmp_path, task, edit, execution, expected):
+    reference_dir = tmp_path / "reproducibility/table3"
+    reference_dir.mkdir(parents=True)
+    reference = {
+        "tables": {"x": {"source_path": "pbi_500/x.csv", "original_rows": [0, 1],
+                         "headers": ["city"], "rows": 2, "columns": 1, "clean_cells": 0}},
+        "targets": [{"dataset": "x", "row": i, "col": 0, "accepted": [value]}
+                    for i, value in enumerate(["New York", "Seattle"])],
+        "immune": [],
+        "consistency_groups": [],
+        "types": {kind: [] for kind in ("typo-spelling", "typo-formatting", "inconsistency")},
+    }
+    (reference_dir / "reference.json").write_text(json.dumps(reference))
+    tmp_path = tmp_path / "benchmark"
+    tmp_path.mkdir()
     base = {"dataset": "pbi_500", "source": "x.csv", "column": "city"}
     write_jsonl(
         tmp_path / "benchmark_cell.json",

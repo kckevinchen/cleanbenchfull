@@ -3,7 +3,7 @@
 This scorer supports two tasks:
 
 * ``detection``: whether each erroneous cell is flagged.
-* ``end_to_end``: whether each labeled error cell ends with an accepted value.
+* ``end_to_end``: repair credit under the Table 3 consistency-improvement metric.
 
 Benchmark contract:
 
@@ -206,65 +206,6 @@ def _precision_recall_f1(tp: int, fp: int, fn: int) -> tuple[float, float, float
     return precision, recall, f1
 
 
-def _parse_correction(raw: object) -> object:
-    if raw is None:
-        return None
-    if isinstance(raw, (list, tuple)):
-        return list(raw)
-    if isinstance(raw, (dict, int, float, bool)):
-        return raw
-    text = str(raw).strip()
-    if not text or text.lower() in {"null", "none", "nan"}:
-        return None
-    if text[0] in "[{\"'":
-        try:
-            return json.loads(text)
-        except Exception:  # noqa: BLE001 - treat as literal string
-            pass
-    return text
-
-
-def _norm_scalar(raw: object) -> str | None:
-    parsed = _parse_correction(raw)
-    if parsed is None:
-        return None
-    if isinstance(parsed, str):
-        out = parsed.strip()
-        return out if out else None
-    if isinstance(parsed, bool):
-        return "true" if parsed else "false"
-    if isinstance(parsed, (int, float)):
-        return str(parsed)
-    return json.dumps(parsed, ensure_ascii=False, sort_keys=True)
-
-
-def _norm_list(raw: object) -> set[str]:
-    parsed = _parse_correction(raw)
-    if isinstance(parsed, list):
-        out = {_norm_scalar(v) for v in parsed}
-        return {v for v in out if v is not None}
-    scalar = _norm_scalar(parsed)
-    return {scalar} if scalar is not None else set()
-
-
-def _correction_matches(predicted: object, gold: object) -> bool:
-    gold_parsed = _parse_correction(gold)
-    pred_parsed = _parse_correction(predicted)
-
-    if isinstance(gold_parsed, list):
-        gold_set = _norm_list(gold_parsed)
-        if not gold_set:
-            return False
-        pred_set = _norm_list(pred_parsed)
-        return bool(pred_set & gold_set)
-
-    gold_scalar = _norm_scalar(gold_parsed)
-    if gold_scalar is None:
-        return _norm_scalar(pred_parsed) is None
-    pred_set = _norm_list(pred_parsed)
-    return gold_scalar in pred_set
-
-
 def _execution_complete(key: CellKey, execution: dict[str, str] | None) -> bool:
     if execution is None:
         return True
@@ -338,6 +279,8 @@ def main() -> None:
 
     gold_rows = _load_jsonl(bench_dir / "benchmark_cell.json")
     reference_path = bench_dir.parent / "reproducibility/table3/reference.json"
+    if args.task == "end_to_end" and not reference_path.is_file():
+        parser.error(f"Table 3 end-to-end scoring requires {reference_path}. Use the full checkout.")
     reference = (
         json.loads(reference_path.read_text(encoding="utf-8")) if reference_path.exists() else None
     )
@@ -351,8 +294,6 @@ def main() -> None:
         row_map = _load_row_map(row_map_path)
 
     positive: set[CellKey] = set()
-    gold_corrections: dict[CellKey, object] = {}
-    gold_originals: dict[CellKey, object] = {}
     ambiguous: set[CellKey] = set()
     for rec in gold_rows:
         key = (
@@ -364,9 +305,6 @@ def main() -> None:
         status = str(rec.get("status") or "")
         if status == "error":
             positive.add(key)
-            gold_corrections[key] = rec.get("corrected_value")
-            if "original_value" in rec:
-                gold_originals[key] = rec["original_value"]
         elif status == "ambiguous":
             ambiguous.add(key)
 
@@ -417,34 +355,7 @@ def main() -> None:
         if len(predicted) == before:
             duplicate_predictions += 1
 
-    tp_keys: set[CellKey] = set()
-    fp_keys: set[CellKey] = set()
-    ambiguous_immune_pred: set[CellKey] = set()
-    ignored_immune_pred: set[CellKey] = set()
-    wrong_correction_keys: set[CellKey] = set()
-
-    for key in predicted:
-        if key in ambiguous:
-            ambiguous_immune_pred.add(key)
-            continue
-        if ignore_index.contains(key):
-            ignored_immune_pred.add(key)
-            continue
-        if key not in positive:
-            fp_keys.add(key)
-            continue
-        if args.task == "detection":
-            tp_keys.add(key)
-            continue
-        pred_corr = predicted_corrections.get(key)
-        gold_corr = gold_corrections.get(key)
-        if _correction_matches(pred_corr, gold_corr):
-            tp_keys.add(key)
-        else:
-            fp_keys.add(key)
-            wrong_correction_keys.add(key)
-
-    if args.task == "end_to_end" and reference is not None:
+    if args.task == "end_to_end":
         import sys
 
         sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -491,6 +402,23 @@ def main() -> None:
             )
         return
 
+    tp_keys: set[CellKey] = set()
+    fp_keys: set[CellKey] = set()
+    ambiguous_immune_pred: set[CellKey] = set()
+    ignored_immune_pred: set[CellKey] = set()
+
+    for key in predicted:
+        if key in ambiguous:
+            ambiguous_immune_pred.add(key)
+            continue
+        if ignore_index.contains(key):
+            ignored_immune_pred.add(key)
+            continue
+        if key not in positive:
+            fp_keys.add(key)
+            continue
+        tp_keys.add(key)
+
     ignored_immune_gold = {k for k in positive if ignore_index.contains(k)}
     fn_keys = positive - tp_keys - ignored_immune_gold
 
@@ -508,8 +436,7 @@ def main() -> None:
             for key in sorted(tp_keys):
                 writer.writerow(["prediction", *key, "tp"])
             for key in sorted(fp_keys):
-                label = "fp_wrong_correction" if key in wrong_correction_keys else "fp"
-                writer.writerow(["prediction", *key, label])
+                writer.writerow(["prediction", *key, "fp"])
             for key in sorted(ambiguous_immune_pred):
                 writer.writerow(["prediction", *key, "immune_ambiguous"])
             for key in sorted(ignored_immune_pred):
@@ -535,8 +462,6 @@ def main() -> None:
     print(f"immune_pred_ambiguous    : {len(ambiguous_immune_pred)}")
     print(f"immune_pred_ignored      : {len(ignored_immune_pred)}")
     print(f"immune_gold_ignored      : {len(ignored_immune_gold)}")
-    if args.task == "end_to_end":
-        print(f"fp_wrong_correction      : {len(wrong_correction_keys)}")
     print(f"precision: {precision:.6f}")
     print(f"recall   : {recall:.6f}")
     print(f"f1       : {f1:.6f}")
