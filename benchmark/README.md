@@ -75,7 +75,7 @@ and per-cell skips are FP/FN-immune. `ignored.jsonl` takes precedence over legac
 exclusion projections in `neutral_cells.jsonl`; a legacy skip with an empty
 column refers to a row-level finding and does not mask that row in cell scoring.
 
-Ordinary errors earn credit for an accepted repair. For each bidirectional consistency component, credit equals the positive reduction in the number of edits needed to reach a valid completion. The recall denominator is 1,178 (1,078 ordinary errors and 100 units of initial repair distance). For the released benchmark, end-to-end details report counts per table. Supply one literal replacement string per proposed correction.
+Ordinary errors earn credit for an accepted repair. For each bidirectional consistency component, credit equals the positive reduction in the number of edits needed to reach a valid completion. Component FP is the larger of the number of invalid replacements and the increase in repair distance. The recall denominator is 1,178 (1,078 ordinary errors and 100 units of initial repair distance). For the released benchmark, end-to-end details report counts per table. Supply one literal replacement string per proposed correction.
 
 An optional `--execution execution.json` supplies table states (`complete`,
 `failed`, or `unknown`), keyed by `dataset/source.csv`. Without this file, inputs

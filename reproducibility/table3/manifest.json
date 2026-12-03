@@ -620,8 +620,8 @@
     }
   ],
   "sha256": {
-    "expected/table3_point.csv": "c053e87462e9fe97caaed7ff0ee769a91221dd3f37e4273509f0179b598b5730",
-    "expected/table3_variability.csv": "1047a47f379e1cce9e58cff5f98a3ea59c458bbafe4cab7091317d4a1bf1c362",
+    "expected/table3_point.csv": "ccc4d5f418e1fa92d4fefeb75b899cd4d3adab08c08ef3e23a7d8e140c5e9de6",
+    "expected/table3_variability.csv": "93afdd56ee7378d98d4bb6cde558f913a560905bceec71bf856836d9855c7d43",
     "methods/bigdansing/run_01/predictions.jsonl": "d73c6e661ba6e664766dd6c13006419fc5db5dc4e1c3e74578e6e47dcfcd8d57",
     "methods/bigdansing/run_01/run.json": "ec6c70e5dac4cecf19431603f9b7aca7a39212af0ad83b60f47707b911f7c398",
     "methods/bigdansing/run_01/table_counts.jsonl": "f30e75bb9f93a78571790a2c7bbdc42f0a1f975b1af6b3fe7d881e49e1f48d97",
@@ -675,22 +675,22 @@
     "methods/gpt_4_1_prompt_tuned/run_03/table_counts.jsonl": "36ae43f1f316028b0c88683df7c3472b67cfe32a92c8bf79c7e5b501916a5fc5",
     "methods/gpt_5_2_prompt_tuned/run_01/predictions.jsonl": "ce7b29df543b6ec376fc9029a456142a566ef8c2ad8364ac2e4d92926d4dd8f6",
     "methods/gpt_5_2_prompt_tuned/run_01/run.json": "b86c97d8215a48b7c150eb5b481e9136592032c5bee58c7fe0deb6bf47292549",
-    "methods/gpt_5_2_prompt_tuned/run_01/table_counts.jsonl": "04a94798f0accdf4d6be194923f8c547edbdee2bfa72ce1b2f12724c916f505c",
+    "methods/gpt_5_2_prompt_tuned/run_01/table_counts.jsonl": "e9c4f2564232a9cba2e3b1ef2e565e5f254d751150350be59d010a6cc297e804",
     "methods/gpt_5_2_prompt_tuned/run_02/predictions.jsonl": "d05d56922face2a6a9c1b03f045cb1254837b9c4744a75230b2c14370b7e6bd7",
     "methods/gpt_5_2_prompt_tuned/run_02/run.json": "9e96acc141d18b02f2580b274831662cf67574bae25c07f94070a24b5711d635",
-    "methods/gpt_5_2_prompt_tuned/run_02/table_counts.jsonl": "d7596b462c581f847323c3bc42e9566ff103b966a1851789590e8808a953d57e",
+    "methods/gpt_5_2_prompt_tuned/run_02/table_counts.jsonl": "e0eb6247730250e0f67f36a11ca755fe47e991cc1e6f8923bc0f28a93b34ba27",
     "methods/gpt_5_2_prompt_tuned/run_03/predictions.jsonl": "93b14512d4e5e71ecf54a0572836daad17f2391cd14ae8c0e4abf0a46d2100b6",
     "methods/gpt_5_2_prompt_tuned/run_03/run.json": "648e6eed784c4bd3a4d2e796bdf57e730d07ec97bd5acd2b14199fce3a6aaf66",
-    "methods/gpt_5_2_prompt_tuned/run_03/table_counts.jsonl": "3c5b2837aa13630f6fa7859987e24c077395af492a680aa93ee60446f215f427",
+    "methods/gpt_5_2_prompt_tuned/run_03/table_counts.jsonl": "ffc6fba4df0f650af0531453da9709ea898d9c8eeb936fe2c745cdacbee43ead",
     "methods/gpt_5_5_prompt_tuned/run_01/predictions.jsonl": "2d36d72c5f4316ca1d95d75619696dcbcbef6d2710162eb5b0e1aaa02eeebe67",
     "methods/gpt_5_5_prompt_tuned/run_01/run.json": "b004849a9274490194299dbe7d57eae64782ef95c17123869bc43539a15e9dd0",
-    "methods/gpt_5_5_prompt_tuned/run_01/table_counts.jsonl": "294c92396ecab2312ef7456640cff842ad9c7bbcb3020e4fd30f724e9769c73b",
+    "methods/gpt_5_5_prompt_tuned/run_01/table_counts.jsonl": "e91d91ecd711ff1ce2577153194e9cd8359a57b0ec3fc8c6acce48743e6b5406",
     "methods/gpt_5_5_prompt_tuned/run_02/predictions.jsonl": "dbf7ad0bd3c3c1f57708208b4ae67aedcdb091b33d3e5d6815cab0432370ae8a",
     "methods/gpt_5_5_prompt_tuned/run_02/run.json": "4b4f36770d534916d5b98fbb452b72852ddb1578b99c5e9cfefc9c1f18ba3ccc",
     "methods/gpt_5_5_prompt_tuned/run_02/table_counts.jsonl": "5cbd12f9a6e7419cfaef3bbc7d440e1b5794ca030238c9948af5a8a7f6f56032",
     "methods/gpt_5_5_prompt_tuned/run_03/predictions.jsonl": "1d4b79bd5cd54bfd1a844acf0d3e5a10f92104ca398ae1b0b7649fad4c59c36d",
     "methods/gpt_5_5_prompt_tuned/run_03/run.json": "c31d32f8ee153e77a367dd76315dbb115a9e9c96da0631dc166453942e4fe3c2",
-    "methods/gpt_5_5_prompt_tuned/run_03/table_counts.jsonl": "24c1afc5a01e40a55447ceb3ad6d96f8907cf5588c328549683faf01f76dff55",
+    "methods/gpt_5_5_prompt_tuned/run_03/table_counts.jsonl": "53dd0059f0432b43b90ca6fe140c7a4995f449a122857a7bc634e21ffcf5a9be",
     "methods/gpt_6_astra_codex/run_01/predictions.jsonl": "0f3825b7580a50fceb90d87f4460908aa9f0e978d85e89c112e4b2bf710b0624",
     "methods/gpt_6_astra_codex/run_01/run.json": "194f8a3767adf884ca8de2c0ff7ea0fb6d7ddef440b9b2a1f5e5ed7c67a77e90",
     "methods/gpt_6_astra_codex/run_01/table_counts.jsonl": "5eb835ec4536e5a3a78699013acbf2d224aede4acad4bc25567f62a4f3e9492b",
@@ -810,6 +810,7 @@
   "scoring": {
     "ordinary_errors": 1078,
     "initial_component_distance": 100,
-    "component_credit": "positive reduction in distance to a valid completion"
+    "component_credit": "positive reduction in distance to a valid completion",
+    "component_fp": "maximum of invalid replacements and net increase in repair distance"
   }
 }

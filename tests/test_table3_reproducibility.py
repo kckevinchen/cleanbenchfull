@@ -122,6 +122,23 @@ def test_duplicate_or_outside_coordinates_are_rejected(reference):
         score_run([prediction(5, "")], reference, {"t": "complete"})
 
 
+@pytest.mark.parametrize(("replacement", "expected_fp"), [("B", 1), ("invalid", 1)])
+def test_group_distance_increase_counts_once(replacement, expected_fp):
+    from src.reproducibility.consistency_scoring import score_tables
+
+    cells = [("t", i, 0) for i in range(4)]
+    group = {
+        "original": dict(zip(cells, ["A", "A", "A", "B"])),
+        "legal": [dict.fromkeys(cells, {value}) for value in ("A", "B")],
+        "d0": 1,
+    }
+    counts = {"t": {"tp": 0, "fp": 0, "fn": 0, "execution": "complete",
+                    "types": {"inconsistency": {"hit": 0, "gt": 0}}}}
+    edits = [{"dataset": "t", "row": 0, "col": 0, "corrected_value": replacement}]
+    result = score_tables(counts, edits, {}, {"inconsistency": set()}, [group])["t"]
+    assert (result["tp"], result["fp"], result["fn"]) == (0, expected_fp, 1)
+
+
 def test_run_means_and_sample_sd_are_not_pooled():
     from src.reproducibility.table3 import METRICS
 

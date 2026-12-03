@@ -153,7 +153,7 @@ def score_tables(counts, predictions, targets, types, joint):
         )
         row["tp"] += gain - old_hits
         row["fn"] += (before - gain) - (len(old_targets) - old_hits)
-        row["fp"] += invalid - old_wrong
+        row["fp"] += max(invalid, remaining - before) - old_wrong
         row["types"]["inconsistency"]["hit"] += gain - old_hits
         row["types"]["inconsistency"]["gt"] += before - len(old_targets)
         assert all(row[k] >= 0 for k in ("tp", "fp", "fn"))

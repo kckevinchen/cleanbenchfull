@@ -37,5 +37,5 @@ def test_rescore_repair_only_outputs():
     assert len(rows) == 16
     assert sum(row["repetitions"] for row in rows) == 30
     scores = {row["method"]: row for row in rows}
-    assert scores["GPT-5.2 (Prompt-tuned)"]["f1"] == pytest.approx(88.59, abs=0.01)
+    assert scores["GPT-5.2 (Prompt-tuned)"]["f1"] == pytest.approx(88.58, abs=0.01)
     assert scores["GPT-6-astra (Prompt-tuned)"]["f1"] == pytest.approx(90.61, abs=0.01)
